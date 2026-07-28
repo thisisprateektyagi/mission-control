@@ -1,0 +1,51 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: mc-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  commander:
+    build:
+      context: .
+      dockerfile: Dockerfile.commander
+    image: mission-control-commander:latest
+    container_name: mc-commander
+    environment:
+      AMQP_URL: "amqp://guest:guest@rabbitmq:5672/"
+      HTTP_ADDR: ":8080"
+      JWT_SECRET: "${JWT_SECRET:-devsecret-change-me}"
+      TOKEN_TTL_SECONDS: "${TOKEN_TTL_SECONDS:-30}"
+      BOOTSTRAP_SECRET: "${BOOTSTRAP_SECRET:-boot-devsecret}"
+    ports:
+      - "8080:8080"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  soldier:
+    build:
+      context: .
+      dockerfile: Dockerfile.soldier
+    image: mission-control-soldier:latest
+    environment:
+      AMQP_URL: "amqp://guest:guest@rabbitmq:5672/"
+      COMMANDER_URL: "http://commander:8080"
+      BOOTSTRAP_SECRET: "${BOOTSTRAP_SECRET:-boot-devsecret}"
+      SOLDIER_WORKERS: "${SOLDIER_WORKERS:-4}"
+      MIN_DELAY_SECONDS: "${MIN_DELAY_SECONDS:-5}"
+      MAX_DELAY_SECONDS: "${MAX_DELAY_SECONDS:-15}"
+      SUCCESS_PROBABILITY: "${SUCCESS_PROBABILITY:-0.9}"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      commander:
+        condition: service_started
+    deploy:
+      replicas: 3
