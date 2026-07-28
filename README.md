@@ -497,7 +497,7 @@ Keep these log messages stable — the test suite depends on them.
 
 ## Test Evidence
 
-The following outputs come from a real, unmodified run of the suite. Recreate them locally with `go test ./... -v -count=1` and `./test_missions.sh`. Screenshots of the same runs are in [`docs/`](docs/).
+The following outputs come from a real, unmodified run of the suite. Recreate them locally with `go test ./... -v -count=1` and `./test_missions.sh`.
 
 ### Unit tests — 80 passing test cases across 6 packages, all green under `-race`
 
